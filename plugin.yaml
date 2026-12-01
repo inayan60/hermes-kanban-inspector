@@ -3,3 +3,6 @@ version: 0.2.0
 description: Multi-run Kanban audit, read-only timeline, usage, artifacts and guarded Windows Git worker recovery.
 author: inayan60
 license: MIT
+python_dependencies:
+  - "fastapi>=0.133.1,<1"
+  - "pydantic>=2.14.1,<3"
