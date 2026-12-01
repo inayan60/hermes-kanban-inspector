@@ -1,0 +1,4 @@
+# Tested development baseline, not a transitive lockfile.
+fastapi==0.165.0
+pydantic==2.14.4
+starlette==1.10.0

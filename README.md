@@ -2,24 +2,31 @@
 
 Plugin híbrido **Agent + Desktop** para auditar tarefas Kanban no Hermes 0.22.7 sem chamar modelos, sem executar novas tarefas e sem alterar os bancos do Hermes.
 
-> **v0.2.0 — pré-lançamento.** Validações realizadas localmente em Python 3.13, Node 22 e SQLite de teste. A execução desta versão no Windows/Hermes Desktop 0.22.7 ainda precisa ser confirmada. A interface antiga funcionou parcialmente, mas esta versão é uma reformulação relevante.
+**v0.2.0 — pré-lançamento** · [Instalação](#instalar--atualizar) · [Auditoria](#auditoria-completa-por-cartão) · [Testes](#desenvolver--testar) · [Segurança](SECURITY.md) · [Contribuir](CONTRIBUTING.md)
+
+**Bot Inspector** é o nome exibido na interface; `hermes-kanban-inspector` continua sendo o ID do plugin e o nome do repositório. O diagnóstico é majoritariamente somente leitura; encerrar um subprocesso Git é uma exceção explícita com prévia e confirmação.
+
+> Testes offline executados no Windows com Python 3.12/3.13, Node 22 e SQLite temporário. A integração desta versão com Hermes Desktop 0.22.7 **não** foi executada nesta validação. A CI repete os testes em Ubuntu/Windows; confira o resultado do commit na [página de execuções](https://github.com/inayan60/hermes-kanban-inspector/actions/workflows/test.yml). Veja [validação e fontes](docs/validation.md).
 
 ## Instalar / atualizar
 
 ```powershell
-hermes plugins install inayan60/hermes-kanban-inspector --enable
+# Troque meu-perfil pelo perfil do backend; use default explicitamente se desejado.
+hermes -p meu-perfil plugins install inayan60/hermes-kanban-inspector --enable
 # OU, para quem já instalou:
-hermes plugins update hermes-kanban-inspector
-hermes plugins doctor hermes-kanban-inspector
+hermes -p meu-perfil plugins update hermes-kanban-inspector
+hermes -p meu-perfil plugins doctor hermes-kanban-inspector
 ```
 
 No **Hermes Desktop → Capabilities → Plugins** habilite **Desktop** para `hermes-kanban-inspector` e o **Agent** no perfil de backend escolhido (normalmente `default`). Em seguida clique em **Rescan**. A metade Agent registra as rotas REST; a metade Desktop contribui com a entrada **Bot Inspector** na barra lateral. Não é necessário habilitar o Inspector em todos os bots para ler os bancos de sessão deles.
 
-**Cópia antiga:** o Desktop carrega `%LOCALAPPDATA%\hermes\desktop-plugins\hermes-kanban-inspector\plugin.js`, que é uma cópia de `plugins\hermes-kanban-inspector\desktop\plugin.js`. O `Plugin Doctor` alerta se essa cópia estiver desatualizada. Execute **Capabilities → Plugins → Rescan** e reabra o Desktop; se o alerta persistir, verifique timestamp/marker em vez de editar o aplicativo manualmente.
+O `plugin.yaml` declara as dependências Python para o gerenciador nativo do Hermes. A preparação solicita consentimento separado: `--enable` não o ignora, e instalação não interativa ou recusada pode deixar o plugin desabilitado. Os pins de desenvolvimento não são impostos ao host.
+
+**Cópia antiga:** o Desktop carrega a cópia em `<home do app>/desktop-plugins/hermes-kanban-inspector/plugin.js`, sincronizada a partir de `plugins/hermes-kanban-inspector/desktop/plugin.js`. No Windows o home padrão é `%LOCALAPPDATA%\hermes`; não presuma esse caminho quando houver home personalizado. A cópia Desktop é de escopo do aplicativo, enquanto o backend Agent é habilitado por perfil. O `Plugin Doctor` alerta se essa cópia estiver desatualizada. Execute **Capabilities → Plugins → Rescan** e reabra o Desktop; se o alerta persistir, verifique timestamp/marker em vez de editar o aplicativo manualmente.
 
 **404 `Plugin not found`:** trata-se do controle de API de plugins do Hermes no backend de perfil que atendeu a requisição, não da inexistência de sessão. A UI apresenta diagnóstico, mas não contorna permissões do Hermes. O 404 pode reaparecer se o backend efetivo mudar de perfil; confira a habilitação Agent no backend conectado.
 
-## Auditoria completa por cartão (nova)
+## Auditoria completa por cartão
 
 Selecione **Quadro / cartão**, escolha `default` e o cartão, e clique **Auditar cartão**.
 
@@ -52,13 +59,22 @@ Selecione **Quadro / cartão**, escolha `default` e o cartão, e clique **Audita
 
 ## Desenvolver / testar
 
+Use Python **3.12 ou 3.13** e Node **22**, em ambiente virtual isolado:
+
 ```bash
-python -m pip install fastapi pydantic
+python -m venv .venv
+# Bash: source .venv/bin/activate
+# Git Bash no Windows: source .venv/Scripts/activate
+# PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m pip check
 python -m unittest discover -s tests -v
 node tests/check_desktop.mjs
 ```
 
 `tests/check_desktop.mjs` valida parsing **ESM real** com `node --input-type=module --check` e simula o registro/sidebar e seis visões. Testes Python usam SQLite em diretório temporário, sem acesso ao Hermes da máquina de execução.
+
+Ative o venv com o comando do seu shell antes de instalar. Processos e encerramento são simulados nos testes; nenhum processo real deve ser encerrado para rodar a suíte. `requirements.txt` declara dependências do backend; `requirements-dev.txt` aplica `constraints.txt` como baseline testado, não lockfile transitivo. Não aplique esses pins ao Hermes instalado. React/SDK vêm do host, sem `npm install`; `py-spy` é externo e opcional, e o diagnóstico de processos/recuperação é específico de Windows.
 
 ```
 plugin.yaml
@@ -72,3 +88,7 @@ tests/check_desktop.mjs
 ```
 
 Documentação-base: [Hermes Desktop Plugin SDK](https://github.com/NousResearch/hermes-agent/blob/v0.22.7/website/docs/developer-guide/desktop-plugin-sdk.md) · [Kanban](https://github.com/NousResearch/hermes-agent/blob/v0.22.7/website/docs/user-guide/features/kanban.md) · [Sessões SQLite](https://github.com/NousResearch/hermes-agent/blob/v0.22.7/website/docs/developer-guide/session-storage.md).
+
+## Licença
+
+[MIT](LICENSE). A autoria e as condições existentes no arquivo de licença foram preservadas.
