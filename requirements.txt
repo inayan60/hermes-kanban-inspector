@@ -1,3 +1,3 @@
 # Backend dependencies; Hermes supplies its own runtime environment.
-fastapi>=0.133.1,<1
+fastapi>=0.165.1,<1
 pydantic>=2.14.1,<3
